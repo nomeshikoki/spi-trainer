@@ -1,6 +1,6 @@
 // 計算系の分野（場合の数・確率・集合・損益算・割引・精算・分割払い・仕事算・速さ・割合と比・表の読み取り）
 // 数値はすべて「電卓なし・筆算」で解ける範囲になるように選ぶ。
-import { Frac, nPr, nCr, fact, gcd, yen, numberChoices, fracChoices, fracHtml } from '../core.js?v=202612061356';
+import { Frac, nPr, nCr, fact, gcd, yen, numberChoices, fracChoices, fracHtml } from '../core.js?v=202612061435';
 
 const P = (t) => `<p>${t}</p>`;
 

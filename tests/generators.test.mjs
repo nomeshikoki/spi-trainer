@@ -1,15 +1,15 @@
 // 全分野を大量に生成して、問題として成立しているかを確認する： node tests/generators.test.mjs
 import assert from 'node:assert/strict';
-import { CATEGORIES, makeQuestion } from '../js/gen/index.js';
+import { CATEGORIES, OTHER_CATEGORIES, makeQuestion } from '../js/gen/index.js';
 import { R, mulberry32 } from '../js/core.js';
 
 const N = Number(process.argv[2] || 3000);
 const strip = (h) => h.replace(/<span class="frac"><span>(\d+)<\/span><span>(\d+)<\/span><\/span>/g, '$1/$2').replace(/<[^>]+>/g, '');
 let total = 0;
 
-for (const mental of [false, true]) {
-console.log(mental ? '\n--- 暗算モード ---' : '--- 通常モード ---');
-for (const cat of CATEGORIES) {
+for (const [label, mental, list] of [['SPI 通常', false, CATEGORIES], ['SPI 暗算', true, CATEGORIES], ['玉手箱・TG-WEB', false, OTHER_CATEGORIES]]) {
+console.log(`\n--- ${label} ---`);
+for (const cat of list) {
   const r = R(mulberry32(12345 + cat.id.length + (mental ? 99 : 0)));
   const answerHist = {};
   const t0 = Date.now();

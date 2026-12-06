@@ -39,7 +39,7 @@ async def main():
         check('ホームが表示される', await pg.is_visible('#home'))
         check('CSS が読み込まれている（タブが装飾されている）', await pg.evaluate("getComputedStyle(document.querySelector('.mode-tab')).fontSize") == '19.2px')
         check('14分野のカードがある（練習・暗算それぞれ）', await pg.locator('#catGrid .cat-card').count() == 14 and await pg.locator('#catGridMental .cat-card').count() == 14)
-        check('タブが3つある', await pg.locator('.mode-tab').count() == 3)
+        check('タブが4つある', await pg.locator('.mode-tab').count() == 4)
         check('練習モードのタブが初期表示', await pg.is_visible('#practicePanel') and not await pg.is_visible('#mockPanel'))
         await pg.click('.mode-tab[data-tab=mock]')
         check('模試モードのタブを押すと切り替わる', await pg.is_visible('#mockPanel') and not await pg.is_visible('#practicePanel'))
@@ -141,6 +141,35 @@ async def main():
         check('通常の練習に戻るとメモボタンが出る', await pg.is_visible('#memoBtn'))
         await pg.click('#homeBtn')
 
+        # ---------- 別枠：玉手箱・TG-WEB ----------
+        spi_good = await pg.locator('#catGrid .cat-card.good').count()
+        await pg.click('.mode-tab[data-tab=other]')
+        check('玉手箱・TG-WEBのタブで切り替わる', await pg.is_visible('#otherPanel') and not await pg.is_visible('#practicePanel'))
+        check('7形式のカードがある', await pg.locator('#catGridOther .cat-card').count() == 7)
+        await pg.click('#otherWeakBtn')
+        check('別枠のおまかせが始まる', await pg.inner_text('#qMode') == '別枠・おまかせ')
+        cat_id = await pg.evaluate('__spi.cur.q.cat')
+        check('おまかせは7形式の中から出題される', cat_id in ['inv', 'chart', 'guess', 'cipher', 'seq', 'rank', 'league'], cat_id)
+        await answer(pg, True)
+        check('別枠でも正解・解説が出る', (await pg.inner_text('#verdict')).startswith('正解'))
+        other_names = await pg.evaluate("['玉手箱・四則逆算','玉手箱・図表の読み取り','玉手箱・表の空欄推測','TG-WEB・暗号','TG-WEB・数列','TG-WEB・推論（順位）','TG-WEB・推論（勝敗）']")
+        bad = []
+        for i, name in enumerate(other_names):
+            await pg.click('#homeBtn')
+            await pg.click(f'#catGridOther .cat-card >> nth={i}')
+            ok = (await pg.inner_text('#qCat')) == name and (await pg.inner_text('#qMode')) == '別枠・形式別'
+            for k in range(3):
+                ans = await pg.evaluate('__spi.cur.q.answer')
+                await pg.keyboard.press(str(ans + 1)); await pg.keyboard.press('Enter')
+                ok = ok and (await pg.inner_text('#verdict')).startswith('正解')
+                await pg.keyboard.press('Enter')
+            if not ok: bad.append(name)
+        check('7形式すべてで出題・回答できる', not bad, ','.join(bad))
+        await pg.click('#homeBtn')
+        check('別枠の成績は別枠のカードに反映', await pg.locator('#catGridOther .cat-card.good').count() == 7)
+        check('別枠で解いてもSPIの成績は変わらない', await pg.locator('#catGrid .cat-card.good').count() == spi_good)
+        await pg.click('.mode-tab[data-tab=practice]')
+
         # A〜H キー
         await pg.click('.cat-card >> nth=0')
         await pg.keyboard.press('c')
@@ -199,6 +228,7 @@ async def main():
         # ---------- 成績・リセット ----------
         await pg.click('#statsBtn')
         check('成績画面が開く', await pg.is_visible('#stats') and await pg.locator('#sBars .bar-row').count() == 14)
+        check('成績画面に玉手箱・TG-WEBの成績が別に出る', await pg.locator('#sBarsOther .bar-row').count() == 7)
         check('成績画面に暗算モードの成績が別に出る', await pg.locator('#sBarsMental .bar-row').count() == 14 and '%' in await pg.inner_text('#sBarsMental'))
         check('成績画面に模試の記録', await pg.locator('#sMocks li').count() == 1)
         await pg.click('#resetBtn')
@@ -229,6 +259,13 @@ async def main():
         check('スマホで横にはみ出さない（ホーム）', overflow <= 0, f'{overflow}px')
         await m.tap('.mode-tab[data-tab=mock]')
         check('スマホでタブがタップで切り替わる', await m.is_visible('#mockPanel'))
+        await m.tap('.mode-tab[data-tab=other]')
+        check('スマホで玉手箱・TG-WEBのタブが開ける', await m.is_visible('#otherPanel'))
+        await m.tap('#catGridOther .cat-card >> nth=1')
+        overflow = await m.evaluate('document.documentElement.scrollWidth - window.innerWidth')
+        check('スマホで図表の問題が横にはみ出さない', overflow <= 0, f'{overflow}px')
+        await m.screenshot(path='/tmp/e2e_mobile_chart.png', full_page=True)
+        await m.tap('#homeBtn')
         await m.tap('.mode-tab[data-tab=practice]')
         await m.tap('#weakBtn')
         overflow = await m.evaluate('document.documentElement.scrollWidth - window.innerWidth')

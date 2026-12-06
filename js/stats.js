@@ -1,5 +1,5 @@
 // 成績の保存（ブラウザの localStorage）と、苦手優先の出題
-import { CATEGORIES } from './gen/index.js?v=202612061356';
+import { CATEGORIES } from './gen/index.js?v=202612061435';
 
 const KEY = 'spi-trainer-v1';
 
@@ -40,9 +40,9 @@ export function reset() {
 }
 
 /** 分野ごとの成績（直近の傾向を重視するため、最近30問の正答率も出す） */
-export function summary(mental = false) {
+export function summary(mental = false, list = CATEGORIES) {
   const d = load();
-  return CATEGORIES.map((cat) => {
+  return list.map((cat) => {
     const c = (mental ? d.mcats : d.cats)[cat.id] || { n: 0, c: 0, t: 0 };
     const recent = d.log.filter((l) => l.cat === cat.id && !!l.m === mental).slice(-30);
     const rAcc = recent.length ? recent.reduce((s, l) => s + l.ok, 0) / recent.length : null;
@@ -57,8 +57,8 @@ export function summary(mental = false) {
 }
 
 /** 苦手度の重み：正答率が低い・解くのが遅い・まだあまり解いていない分野ほど重い */
-export function weights(mental = false) {
-  return summary(mental).map((s) => {
+export function weights(mental = false, list = CATEGORIES) {
+  return summary(mental, list).map((s) => {
     const acc = s.n ? ((s.recentAcc ?? s.acc) * s.n + 1) / (s.n + 2) : 0.5;
     let w = 1 + 4 * (1 - acc);
     if (s.n < 3) w += 1.5;
@@ -68,8 +68,8 @@ export function weights(mental = false) {
 }
 
 /** 重み付きで1分野を選ぶ（直前と同じ分野は避ける） */
-export function pickWeighted(rng, avoidId, mental = false) {
-  const ws = weights(mental).filter((x) => x.cat.id !== avoidId);
+export function pickWeighted(rng, avoidId, mental = false, list = CATEGORIES) {
+  const ws = weights(mental, list).filter((x) => x.cat.id !== avoidId);
   const total = ws.reduce((s, x) => s + x.w, 0);
   let t = rng() * total;
   for (const x of ws) {

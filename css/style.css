@@ -107,8 +107,18 @@ h2 { font-size: 1.15rem; margin: 28px 0 12px; }
 .mode-icon { font-size: 1.5rem; }
 .mode-card.wide { width: 100%; margin: 4px 0 8px; }
 .mode-card.primary.mental { background: linear-gradient(135deg, #0f766e, #14a38f); }
+.mode-card.primary.other { background: linear-gradient(135deg, #7c3aed, #9b5cf6); }
+.pill[data-mode="other"] { background: #efe7fe; color: #6d28d9; }
+.mode-tab[data-tab="other"] { font-size: 1.05rem; }
+.stem .eq { font-size: 1.35rem; font-weight: 700; letter-spacing: 0.04em; text-align: center; margin: 14px 0; font-variant-numeric: tabular-nums; }
+.stem .blank { display: inline-block; min-width: 1.6em; border-bottom: 2px solid var(--accent); color: var(--accent); text-align: center; }
+.stem .tbl-title { font-weight: 600; margin: 4px 0; font-size: 0.92rem; }
+.stem .q { color: var(--ng); }
+table.data tr.total td, table.data tr.total th { background: #f7f8fb; font-weight: 600; }
+.mono { font-family: ui-monospace, Menlo, monospace; letter-spacing: 0.06em; }
+.data-wrap { overflow-x: auto; }
 .pill[data-mode="mental"] { background: #dcf3ee; color: #0f766e; }
-.mode-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 26px 0 0; padding: 6px; background: #e6e9f2; border-radius: 14px; }
+.mode-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 26px 0 0; padding: 6px; background: #e6e9f2; border-radius: 14px; }
 .mode-tab {
   border: 0;
   background: transparent;
@@ -181,7 +191,7 @@ body[data-screen="quiz"] .quiz-body:has(.memo:not([hidden])) { grid-template-col
 .stem .stmts li { padding: 3px 0; }
 .stem .stmts b { display: inline-block; width: 1.6em; color: var(--accent); }
 .stem .small, .small { font-size: 0.8rem; color: var(--muted); }
-table.data { border-collapse: collapse; margin: 8px 0; font-variant-numeric: tabular-nums; font-size: 0.95rem; }
+table.data { border-collapse: collapse; margin: 8px 0; font-variant-numeric: tabular-nums; font-size: 0.95rem; display: block; overflow-x: auto; max-width: 100%; }
 table.data th, table.data td { border: 1px solid var(--line-2); padding: 5px 12px; text-align: right; }
 table.data thead th, table.data tbody th { background: #f2f4f9; text-align: center; font-weight: 600; }
 
@@ -318,6 +328,8 @@ kbd { font-family: ui-monospace, Menlo, monospace; font-size: 12px; background: 
   #memoCanvas { height: 46vh; }
   .bar-row { grid-template-columns: 7.5em 1fr 3em; }
   .brand-text small { display: none; }
-  .mode-tab { flex-direction: column; gap: 2px; font-size: 0.95rem; padding: 10px 4px; }
-  .mode-tab .ti { font-size: 1.3rem; line-height: 1.2; }
+  .mode-tabs { grid-template-columns: 1fr 1fr; }
+  .mode-tab, .mode-tab[data-tab="other"] { font-size: 0.95rem; padding: 11px 4px; }
+  table.data { font-size: 0.82rem; }
+  table.data th, table.data td { padding: 4px 6px; }
 }

@@ -1,7 +1,7 @@
 // 推論（順序・内訳・正誤）
 // ありうるパターンを全部列挙して、条件に合うものだけを残す「総当たりソルバー」で
 // 答えが必ず一つに決まる問題だけを出題する。
-import { COMBO_CHOICES, comboIndex } from '../core.js?v=202612061356';
+import { COMBO_CHOICES, comboIndex } from '../core.js?v=202612061435';
 
 const KANA = ['ア', 'イ', 'ウ'];
 

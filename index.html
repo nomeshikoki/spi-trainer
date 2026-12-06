@@ -7,7 +7,7 @@
   <meta name="description" content="SPI非言語（テストセンター形式）の問題を無限に自動生成。推論・場合の数・確率・損益算など14分野、解説つき、苦手分野を優先して出題します。">
   <meta name="theme-color" content="#f5f6fa">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%233451c7'/><text x='16' y='22' font-size='15' font-family='sans-serif' font-weight='700' fill='white' text-anchor='middle'>SPI</text></svg>">
-  <link rel="stylesheet" href="css/style.css?v=202612061356">
+  <link rel="stylesheet" href="css/style.css?v=202612061435">
 </head>
 <body>
   <header class="top">
@@ -25,13 +25,14 @@
   <main id="home" class="screen">
     <section class="hero">
       <h1>SPI非言語を、<br class="sp">無限に解ける。</h1>
-      <p>14分野の問題を毎回ちがう数値・条件で自動生成します。電卓なし・メモ用紙ありの<b>テストセンター形式</b>。解説を見ながら解く<b>練習モード</b>、ペンなしで解ける<b>暗算モード</b>、本番形式の<b>模試モード</b>があります。</p>
+      <p>14分野の問題を毎回ちがう数値・条件で自動生成します。電卓なし・メモ用紙ありの<b>テストセンター形式</b>。解説を見ながら解く<b>練習モード</b>、ペンなしで解ける<b>暗算モード</b>、本番形式の<b>模試モード</b>に加えて、別枠で<b>玉手箱・TG-WEB</b>形式の問題も解けます。</p>
     </section>
 
     <nav class="mode-tabs" aria-label="モード">
       <button type="button" class="mode-tab on" data-tab="practice"><span class="ti">📝</span><span>練習モード</span></button>
       <button type="button" class="mode-tab" data-tab="mental"><span class="ti">🧠</span><span>暗算モード</span></button>
       <button type="button" class="mode-tab" data-tab="mock"><span class="ti">⏱</span><span>模試モード</span></button>
+      <button type="button" class="mode-tab" data-tab="other"><span class="ti">🗂</span><span>玉手箱・TG-WEB</span></button>
     </nav>
 
     <!-- 練習モード -->
@@ -88,6 +89,27 @@
       </button>
       <h2>これまでの模試</h2>
       <ol id="homeMocks" class="mocks"></ol>
+    </section>
+    <!-- 別枠：玉手箱・TG-WEB -->
+    <section class="mode-panel" id="otherPanel" hidden>
+      <p class="mode-lead">SPIとは別枠で、<b>玉手箱</b>と<b>TG-WEB</b>によく出る形式の問題を練習できます。問題は形式だけを参考にしたオリジナルで、毎回ちがう数値・条件で自動生成します。回答するとすぐに解説が表示されます。</p>
+      <div class="practice-opts">
+        <label class="switch">
+          <input type="checkbox" id="timerToggleO" class="timer-toggle" checked>
+          <span class="switch-ui"></span>
+          <span>制限時間あり（練習モードと共通の設定）</span>
+        </label>
+      </div>
+      <button type="button" class="mode-card primary wide other" id="otherWeakBtn">
+        <span class="mode-icon">🗂</span>
+        <b>おまかせで練習（玉手箱・TG-WEB）</b>
+        <span>7形式から出題。正答率が低い形式ほど多く出ます。</span>
+      </button>
+      <div class="section-head">
+        <h2>形式を選んで練習</h2>
+        <span class="muted">成績はSPIとは別に記録します</span>
+      </div>
+      <div id="catGridOther" class="cat-grid"></div>
     </section>
   </main>
 
@@ -171,6 +193,8 @@
     <div id="sBars" class="bars"></div>
     <h2>暗算モードの成績</h2>
     <div id="sBarsMental" class="bars"></div>
+    <h2>玉手箱・TG-WEB の成績</h2>
+    <div id="sBarsOther" class="bars"></div>
     <h2>模試の記録</h2>
     <ol id="sMocks" class="mocks"></ol>
     <div class="danger">
@@ -189,6 +213,7 @@
       <ul>
         <li><b>練習モード</b>：回答するとすぐに正解と解説が表示されます。「おまかせ」では分野ごとの正答率と解答時間から「苦手度」を計算し、苦手な分野ほど多く出題します。分野を選んで集中的に解くこともできます。「制限時間あり」をオフにすると、時間を気にせずじっくり解けます（経過時間だけ表示）。</li>
         <li><b>暗算モード</b>：ペンやメモがなくても頭の中だけで解けるよう、数値を小さくキリのよい値にし、手順の少ない問題を出します。メモ用紙は表示されません。解説の最後に「暗算のコツ」が付きます。成績は通常の練習とは別に記録します。</li>
+        <li><b>玉手箱・TG-WEB</b>：SPIとは別枠で、玉手箱（四則逆算・図表の読み取り・表の空欄推測）とTG-WEB（暗号・数列・推論の順位／勝敗）の形式の問題を練習できます。問題は形式だけを参考にしたオリジナルです。成績はSPIとは別に記録します。</li>
         <li><b>模試モード</b>：20問を連続で解きます。本番と同じく前の問題には戻れず、解説は最後にまとめて表示されます。</li>
         <li><b>時間バー</b>：画面下のバーが1問あたりの目安時間です。残りが減るほど色が緑→黄→オレンジ→赤と変わります。時間切れになると、選んでいる選択肢があればそれで回答、なければ未回答として次へ進みます。</li>
         <li><b>メモ用紙</b>：本番では筆記用具が使えます。「✏️ メモ」で手書きのメモ欄を開けます（スマホは指で書けます）。</li>
@@ -203,6 +228,6 @@
     </article>
   </main>
 
-  <script type="module" src="js/app.js?v=202612061356"></script>
+  <script type="module" src="js/app.js?v=202612061435"></script>
 </body>
 </html>

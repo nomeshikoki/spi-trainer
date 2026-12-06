@@ -1,6 +1,7 @@
 // 分野の一覧（出題順・グループ）
-import { inferenceOrder, inferenceCount, inferenceTruth } from './inference.js?v=202612061356';
-import { combinatorics, probability, sets, profit, discount, settle, installment, work, speed, ratio, table } from './calc.js?v=202612061356';
+import { inferenceOrder, inferenceCount, inferenceTruth } from './inference.js?v=202612061435';
+import { inverse, chart, guess, cipher, sequence, rank, league } from './other.js?v=202612061435';
+import { combinatorics, probability, sets, profit, discount, settle, installment, work, speed, ratio, table } from './calc.js?v=202612061435';
 
 export const CATEGORIES = [
   { ...inferenceOrder, group: '推論' },
@@ -19,7 +20,18 @@ export const CATEGORIES = [
   { ...table, group: '速さ・仕事・割合' },
 ];
 
-export const byId = (id) => CATEGORIES.find((c) => c.id === id);
+/** 別枠：玉手箱・TG-WEB 形式（形式だけを参考にしたオリジナル問題） */
+export const OTHER_CATEGORIES = [
+  { ...inverse, group: '玉手箱', exam: 'other' },
+  { ...chart, group: '玉手箱', exam: 'other' },
+  { ...guess, group: '玉手箱', exam: 'other' },
+  { ...cipher, group: 'TG-WEB', exam: 'other' },
+  { ...sequence, group: 'TG-WEB', exam: 'other' },
+  { ...rank, group: 'TG-WEB', exam: 'other' },
+  { ...league, group: 'TG-WEB', exam: 'other' },
+];
+
+export const byId = (id) => CATEGORIES.find((c) => c.id === id) || OTHER_CATEGORIES.find((c) => c.id === id);
 
 /** 暗算モードで解説の最後に付ける「暗算のコツ」 */
 export const MENTAL_TIPS = {
@@ -43,5 +55,6 @@ export const MENTAL_TIPS = {
 export function makeQuestion(cat, r, o = {}) {
   const q = cat.generate.call(cat, r, o);
   const explain = o.mental && MENTAL_TIPS[cat.id] ? [...q.explain, `<b>暗算のコツ</b>：${MENTAL_TIPS[cat.id]}`] : q.explain;
-  return { ...q, explain, cat: cat.id, catName: cat.name, time: cat.time, mental: !!o.mental };
+  const catName = cat.exam === 'other' ? `${cat.group}・${cat.name}` : cat.name;
+  return { ...q, explain, cat: cat.id, catName, time: cat.time, mental: !!o.mental };
 }
