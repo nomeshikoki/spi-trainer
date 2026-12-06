@@ -1,7 +1,7 @@
 // 分野の一覧（出題順・グループ）
-import { inferenceOrder, inferenceCount, inferenceTruth } from './inference.js?v=202612061435';
-import { inverse, chart, guess, cipher, sequence, rank, league } from './other.js?v=202612061435';
-import { combinatorics, probability, sets, profit, discount, settle, installment, work, speed, ratio, table } from './calc.js?v=202612061435';
+import { inferenceOrder, inferenceCount, inferenceTruth } from './inference.js?v=202612061443';
+import { inverse, chart, guess, cipher, sequence, rank, league } from './other.js?v=202612061443';
+import { combinatorics, probability, sets, profit, discount, settle, installment, work, speed, ratio, table } from './calc.js?v=202612061443';
 
 export const CATEGORIES = [
   { ...inferenceOrder, group: '推論' },

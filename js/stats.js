@@ -1,5 +1,5 @@
 // 成績の保存（ブラウザの localStorage）と、苦手優先の出題
-import { CATEGORIES } from './gen/index.js?v=202612061435';
+import { CATEGORIES, OTHER_CATEGORIES } from './gen/index.js?v=202612061443';
 
 const KEY = 'spi-trainer-v1';
 
@@ -35,8 +35,27 @@ export function recordMock(score, total, sec) {
   if (d.mocks.length > 30) d.mocks.shift();
   save(d);
 }
-export function reset() {
-  save(empty());
+/**
+ * 成績のリセット。scope：
+ *   'spi'    SPI（練習・模試で解いた分野別の成績）
+ *   'mental' 暗算モードの成績
+ *   'other'  玉手箱・TG-WEB の成績
+ *   'mocks'  模試の記録（点数の履歴）
+ *   'all'    すべて
+ */
+export function reset(scope = 'all') {
+  if (scope === 'all') return save(empty());
+  const d = load();
+  const ids = new Set((scope === 'other' ? OTHER_CATEGORIES : CATEGORIES).map((c) => c.id));
+  if (scope === 'mocks') d.mocks = [];
+  else if (scope === 'mental') {
+    d.mcats = {};
+    d.log = d.log.filter((l) => !l.m);
+  } else {
+    for (const id of ids) delete d.cats[id];
+    d.log = d.log.filter((l) => l.m || !ids.has(l.cat));
+  }
+  save(d);
 }
 
 /** 分野ごとの成績（直近の傾向を重視するため、最近30問の正答率も出す） */

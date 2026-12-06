@@ -1,5 +1,5 @@
 // 玉手箱・TG-WEB 形式のオリジナル問題（形式だけを参考に、内容はすべてプログラムで自動生成）
-import { Frac, numberChoices, fracChoices } from '../core.js?v=202612061435';
+import { Frac, numberChoices, fracChoices } from '../core.js?v=202612061443';
 
 const P = (t) => `<p>${t}</p>`;
 const B = '<span class="blank">□</span>';

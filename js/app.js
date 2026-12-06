@@ -1,8 +1,8 @@
 // 画面の制御：ホーム・出題・模試の結果・成績
-import { CATEGORIES, OTHER_CATEGORIES, byId, makeQuestion } from './gen/index.js?v=202612061435';
-import { R, mulberry32, LABELS } from './core.js?v=202612061435';
-import * as S from './stats.js?v=202612061435';
-import { MemoPad } from './memo.js?v=202612061435';
+import { CATEGORIES, OTHER_CATEGORIES, byId, makeQuestion } from './gen/index.js?v=202612061443';
+import { R, mulberry32, LABELS } from './core.js?v=202612061443';
+import * as S from './stats.js?v=202612061443';
+import { MemoPad } from './memo.js?v=202612061443';
 
 const $ = (id) => document.getElementById(id);
 const rng = mulberry32((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0);
@@ -21,6 +21,7 @@ let memo = null;
 
 // ---------------- 画面切替 ----------------
 function show(id) {
+  closeResetAsks?.();
   document.querySelectorAll('.screen').forEach((s) => (s.hidden = s.id !== id));
   document.body.dataset.screen = id;
   window.scrollTo(0, 0);
@@ -252,7 +253,6 @@ function renderStats() {
   $('sBarsMental').innerHTML = statBars(true);
   $('sBarsOther').innerHTML = statBars(false, OTHER_CATEGORIES);
   $('sMocks').innerHTML = mockListHtml();
-  $('resetConfirm').hidden = true;
   show('stats');
 }
 function statBars(mental, list = CATEGORIES) {
@@ -282,9 +282,36 @@ $('submitBtn').onclick = () => submit('answer');
 $('skipBtn').onclick = () => submit('skip');
 $('nextBtn').onclick = nextQuestion;
 $('quitBtn').onclick = goHome;
-$('resetBtn').onclick = () => ($('resetConfirm').hidden = false);
-$('resetNo').onclick = () => ($('resetConfirm').hidden = true);
-$('resetYes').onclick = () => { S.reset(); renderStats(); };
+// ---------- 成績のリセット（枠ごと・すべて） ----------
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.classList.remove('show'), 1800);
+}
+document.querySelectorAll('.reset-ctl').forEach((el) => {
+  el.innerHTML = `<button type="button" class="btn ghost small reset-btn">🗑 ${el.dataset.label}</button>
+    <span class="reset-ask" hidden>本当に消しますか？
+      <button type="button" class="btn small danger-btn reset-yes">消す</button>
+      <button type="button" class="btn small reset-no">やめる</button></span>`;
+});
+document.addEventListener('click', (e) => {
+  const ctl = e.target.closest('.reset-ctl');
+  if (!ctl) return;
+  const ask = ctl.querySelector('.reset-ask'), btn = ctl.querySelector('.reset-btn');
+  if (e.target.closest('.reset-btn')) { ask.hidden = false; btn.hidden = true; }
+  else if (e.target.closest('.reset-no')) { ask.hidden = true; btn.hidden = false; }
+  else if (e.target.closest('.reset-yes')) {
+    S.reset(ctl.dataset.scope);
+    ask.hidden = true; btn.hidden = false;
+    if (document.body.dataset.screen === 'stats') renderStats(); else renderHome();
+    toast(`${ctl.dataset.label.replace('をリセット', '')}をリセットしました`);
+  }
+});
+function closeResetAsks() {
+  document.querySelectorAll('.reset-ctl').forEach((c) => { c.querySelector('.reset-ask').hidden = true; c.querySelector('.reset-btn').hidden = false; });
+}
 
 function toggleMemo() {
   const m = $('memo');

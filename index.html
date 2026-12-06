@@ -7,7 +7,7 @@
   <meta name="description" content="SPI非言語（テストセンター形式）の問題を無限に自動生成。推論・場合の数・確率・損益算など14分野、解説つき、苦手分野を優先して出題します。">
   <meta name="theme-color" content="#f5f6fa">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%233451c7'/><text x='16' y='22' font-size='15' font-family='sans-serif' font-weight='700' fill='white' text-anchor='middle'>SPI</text></svg>">
-  <link rel="stylesheet" href="css/style.css?v=202612061435">
+  <link rel="stylesheet" href="css/style.css?v=202612061443">
 </head>
 <body>
   <header class="top">
@@ -52,7 +52,7 @@
       </button>
       <div class="section-head">
         <h2>分野を選んで練習</h2>
-        <span class="muted" id="totalSolved"></span>
+        <span class="head-right"><span class="muted" id="totalSolved"></span><span class="reset-ctl" data-scope="spi" data-label="SPIの成績をリセット"></span></span>
       </div>
       <div id="catGrid" class="cat-grid"></div>
     </section>
@@ -74,7 +74,7 @@
       </button>
       <div class="section-head">
         <h2>分野を選んで暗算</h2>
-        <span class="muted">暗算モードの成績は通常の練習とは別に記録します</span>
+        <span class="head-right"><span class="muted">暗算モードの成績は通常の練習とは別に記録します</span><span class="reset-ctl" data-scope="mental" data-label="暗算の成績をリセット"></span></span>
       </div>
       <div id="catGridMental" class="cat-grid"></div>
     </section>
@@ -87,7 +87,10 @@
         <b>模試を始める（20問）</b>
         <span>制限時間あり・苦手な分野を多めに含めて出題します。</span>
       </button>
-      <h2>これまでの模試</h2>
+      <div class="section-head">
+        <h2>これまでの模試</h2>
+        <span class="reset-ctl" data-scope="mocks" data-label="模試の記録をリセット"></span>
+      </div>
       <ol id="homeMocks" class="mocks"></ol>
     </section>
     <!-- 別枠：玉手箱・TG-WEB -->
@@ -107,7 +110,7 @@
       </button>
       <div class="section-head">
         <h2>形式を選んで練習</h2>
-        <span class="muted">成績はSPIとは別に記録します</span>
+        <span class="head-right"><span class="muted">成績はSPIとは別に記録します</span><span class="reset-ctl" data-scope="other" data-label="玉手箱・TG-WEBの成績をリセット"></span></span>
       </div>
       <div id="catGridOther" class="cat-grid"></div>
     </section>
@@ -190,19 +193,17 @@
       <h2>分野ごとの成績</h2>
       <span class="muted">直近30問の正答率を重視して、苦手度を計算しています</span>
     </div>
+    <div class="sub-head"><span class="reset-ctl" data-scope="spi" data-label="SPIの成績をリセット"></span></div>
     <div id="sBars" class="bars"></div>
-    <h2>暗算モードの成績</h2>
+    <div class="section-head"><h2>暗算モードの成績</h2><span class="reset-ctl" data-scope="mental" data-label="暗算の成績をリセット"></span></div>
     <div id="sBarsMental" class="bars"></div>
-    <h2>玉手箱・TG-WEB の成績</h2>
+    <div class="section-head"><h2>玉手箱・TG-WEB の成績</h2><span class="reset-ctl" data-scope="other" data-label="玉手箱・TG-WEBの成績をリセット"></span></div>
     <div id="sBarsOther" class="bars"></div>
-    <h2>模試の記録</h2>
+    <div class="section-head"><h2>模試の記録</h2><span class="reset-ctl" data-scope="mocks" data-label="模試の記録をリセット"></span></div>
     <ol id="sMocks" class="mocks"></ol>
     <div class="danger">
-      <button type="button" class="btn ghost small" id="resetBtn">成績をリセット</button>
-      <span id="resetConfirm" hidden>本当に消しますか？
-        <button type="button" class="btn small danger-btn" id="resetYes">消す</button>
-        <button type="button" class="btn small" id="resetNo">やめる</button>
-      </span>
+      <p class="muted">成績はこのブラウザの中だけに保存されています。消した成績は元に戻せません。</p>
+      <span class="reset-ctl" data-scope="all" data-label="すべての成績をリセット"></span>
     </div>
   </main>
 
@@ -228,6 +229,7 @@
     </article>
   </main>
 
-  <script type="module" src="js/app.js?v=202612061435"></script>
+  <div class="toast" id="toast" role="status"></div>
+  <script type="module" src="js/app.js?v=202612061443"></script>
 </body>
 </html>
