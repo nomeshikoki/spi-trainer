@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>SPI非言語トレーナー — テストセンター形式の無限問題</title>
+  <meta name="description" content="SPI非言語（テストセンター形式）の問題を無限に自動生成。推論・場合の数・確率・損益算など14分野、解説つき、苦手分野を優先して出題します。">
+  <meta name="theme-color" content="#f5f6fa">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%233451c7'/><text x='16' y='22' font-size='15' font-family='sans-serif' font-weight='700' fill='white' text-anchor='middle'>SPI</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top">
+    <button type="button" class="brand" id="homeBtn" title="ホームへ">
+      <span class="logo">SPI</span>
+      <span class="brand-text"><b>非言語トレーナー</b><small>テストセンター形式</small></span>
+    </button>
+    <nav class="top-nav">
+      <button type="button" class="link" id="statsBtn">成績</button>
+      <button type="button" class="link" id="helpBtn">使い方</button>
+    </nav>
+  </header>
+
+  <!-- ホーム -->
+  <main id="home" class="screen">
+    <section class="hero">
+      <h1>SPI非言語を、<br class="sp">無限に解ける。</h1>
+      <p>14分野の問題を毎回ちがう数値・条件で自動生成します。電卓なし・メモ用紙ありの<b>テストセンター形式</b>で、1問ごとの制限時間つき。苦手な分野ほど多く出題されます。</p>
+    </section>
+
+    <section class="modes">
+      <button type="button" class="mode-card primary" id="weakBtn">
+        <span class="mode-icon">🎯</span>
+        <b>苦手優先トレーニング</b>
+        <span>正答率の低い分野・時間がかかる分野を多めに出題。1問ごとに解説を確認できます。</span>
+      </button>
+      <button type="button" class="mode-card" id="mockBtn">
+        <span class="mode-icon">⏱</span>
+        <b>模試（20問）</b>
+        <span>本番と同じく解説なし・前の問題に戻れない形式。最後にまとめて採点します。</span>
+      </button>
+    </section>
+
+    <section class="cats-wrap">
+      <div class="section-head">
+        <h2>分野を選んで練習</h2>
+        <span class="muted" id="totalSolved"></span>
+      </div>
+      <div id="catGrid" class="cat-grid"></div>
+    </section>
+  </main>
+
+  <!-- 出題 -->
+  <main id="quiz" class="screen" hidden>
+    <div class="quiz-head">
+      <div class="quiz-meta">
+        <span class="pill" id="qMode"></span>
+        <span class="qcat" id="qCat"></span>
+      </div>
+      <div class="quiz-right">
+        <span class="qprog" id="qProg"></span>
+        <button type="button" class="btn ghost small" id="memoBtn" title="メモ用紙（M）">✏️ メモ</button>
+        <button type="button" class="btn ghost small" id="quitBtn">中断</button>
+      </div>
+    </div>
+
+    <div class="quiz-body">
+      <article class="question">
+        <div class="stem" id="qStem"></div>
+        <ol class="choices" id="qChoices"></ol>
+        <div class="actions">
+          <button type="button" class="btn primary" id="submitBtn" disabled>回答する</button>
+          <button type="button" class="btn ghost" id="skipBtn" title="わからない問題は飛ばすのも戦略">わからない（次へ）</button>
+        </div>
+        <section class="explain" id="explain" hidden>
+          <div class="verdict" id="verdict"></div>
+          <ul class="steps" id="steps"></ul>
+          <button type="button" class="btn primary" id="nextBtn">次の問題 →</button>
+        </section>
+      </article>
+
+      <aside class="memo" id="memo" hidden>
+        <div class="memo-head">
+          <b>メモ用紙</b>
+          <div class="memo-tools">
+            <button type="button" class="chip on" data-pen="pen">ペン</button>
+            <button type="button" class="chip" data-pen="eraser">消しゴム</button>
+            <button type="button" class="chip" id="memoUndo">戻す</button>
+            <button type="button" class="chip" id="memoClear">全消去</button>
+          </div>
+        </div>
+        <canvas id="memoCanvas"></canvas>
+        <p class="memo-note">問題が変わると自動で白紙に戻ります</p>
+      </aside>
+    </div>
+
+    <div class="timebar" aria-label="回答時間">
+      <div class="timebar-track"><div class="timebar-fill" id="timeFill"></div></div>
+      <span class="timebar-label" id="timeLabel"></span>
+    </div>
+  </main>
+
+  <!-- 模試の結果 -->
+  <main id="result" class="screen" hidden>
+    <section class="score-card">
+      <p class="muted">模試の結果</p>
+      <div class="score"><b id="rScore"></b><span id="rTotal"></span></div>
+      <div class="score-sub" id="rSub"></div>
+    </section>
+    <section>
+      <h2>分野別</h2>
+      <div id="rCats" class="bars"></div>
+    </section>
+    <section>
+      <h2>問題の振り返り</h2>
+      <ol id="rList" class="review"></ol>
+    </section>
+    <div class="row-btns center">
+      <button type="button" class="btn primary" id="againBtn">もう一度模試を受ける</button>
+      <button type="button" class="btn" id="resultHomeBtn">ホームへ</button>
+    </div>
+  </main>
+
+  <!-- 成績 -->
+  <main id="stats" class="screen" hidden>
+    <div class="section-head">
+      <h2>分野ごとの成績</h2>
+      <span class="muted">直近30問の正答率を重視して、苦手度を計算しています</span>
+    </div>
+    <div id="sBars" class="bars"></div>
+    <h2>模試の記録</h2>
+    <ol id="sMocks" class="mocks"></ol>
+    <div class="danger">
+      <button type="button" class="btn ghost small" id="resetBtn">成績をリセット</button>
+      <span id="resetConfirm" hidden>本当に消しますか？
+        <button type="button" class="btn small danger-btn" id="resetYes">消す</button>
+        <button type="button" class="btn small" id="resetNo">やめる</button>
+      </span>
+    </div>
+  </main>
+
+  <!-- 使い方 -->
+  <main id="help" class="screen" hidden>
+    <article class="help">
+      <h2>使い方</h2>
+      <ul>
+        <li><b>苦手優先トレーニング</b>：分野ごとの正答率と解答時間から「苦手度」を計算し、苦手な分野ほど多く出題します。回答するとすぐに解説が表示されます。</li>
+        <li><b>模試</b>：20問を連続で解きます。本番と同じく前の問題には戻れず、解説は最後にまとめて表示されます。</li>
+        <li><b>時間バー</b>：画面下のバーが1問あたりの目安時間です。残りが減るほど色が緑→黄→オレンジ→赤と変わります。時間切れになると、選んでいる選択肢があればそれで回答、なければ未回答として次へ進みます。</li>
+        <li><b>メモ用紙</b>：本番では筆記用具が使えます。「✏️ メモ」で手書きのメモ欄を開けます（スマホは指で書けます）。</li>
+        <li><b>電卓は使わない</b>：テストセンターは電卓が使えないので、数値はすべて筆算で解ける範囲で出題しています。</li>
+      </ul>
+      <h3>キーボード操作</h3>
+      <p><kbd>1</kbd>〜<kbd>8</kbd> または <kbd>A</kbd>〜<kbd>H</kbd> で選択、<kbd>Enter</kbd> で回答／次へ、<kbd>M</kbd> でメモ用紙</p>
+      <h3>問題について</h3>
+      <p>問題は毎回プログラムで自動生成しています。推論の問題は、ありうるパターンをすべて書き出して確認するソルバーで、答えが1つに決まるものだけを出題しています。制限時間は本番の公式な値ではなく、練習用の目安です。</p>
+      <p>成績はこのブラウザの中だけに保存され、外部には送信されません。</p>
+      <button type="button" class="btn primary" id="helpHomeBtn">はじめる</button>
+    </article>
+  </main>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
