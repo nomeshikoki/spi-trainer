@@ -7,12 +7,14 @@ const N = Number(process.argv[2] || 3000);
 const strip = (h) => h.replace(/<span class="frac"><span>(\d+)<\/span><span>(\d+)<\/span><\/span>/g, '$1/$2').replace(/<[^>]+>/g, '');
 let total = 0;
 
+for (const mental of [false, true]) {
+console.log(mental ? '\n--- 暗算モード ---' : '--- 通常モード ---');
 for (const cat of CATEGORIES) {
-  const r = R(mulberry32(12345 + cat.id.length));
+  const r = R(mulberry32(12345 + cat.id.length + (mental ? 99 : 0)));
   const answerHist = {};
   const t0 = Date.now();
   for (let i = 0; i < N; i++) {
-    const q = makeQuestion(cat, r);
+    const q = makeQuestion(cat, r, { mental });
     const ctx = `${cat.name} #${i}: ${strip(q.stem).slice(0, 120)}`;
     assert.ok(Array.isArray(q.choices) && q.choices.length >= 4 && q.choices.length <= 8, `選択肢の数 ${q.choices.length} ${ctx}`);
     assert.ok(Number.isInteger(q.answer) && q.answer >= 0 && q.answer < q.choices.length, `正解の位置 ${q.answer} ${ctx}`);
@@ -30,5 +32,6 @@ for (const cat of CATEGORIES) {
   }
   const ms = ((Date.now() - t0) / N).toFixed(2);
   console.log(`✓ ${cat.name.padEnd(8, '　')} ${N}問  平均${ms}ms/問  正解位置の分布 ${JSON.stringify(answerHist)}`);
+}
 }
 console.log(`\n合計 ${total} 問を生成し、すべて問題として成立していました`);

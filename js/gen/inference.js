@@ -1,7 +1,7 @@
 // 推論（順序・内訳・正誤）
 // ありうるパターンを全部列挙して、条件に合うものだけを残す「総当たりソルバー」で
 // 答えが必ず一つに決まる問題だけを出題する。
-import { COMBO_CHOICES, comboIndex } from '../core.js?v=202612061306';
+import { COMBO_CHOICES, comboIndex } from '../core.js?v=202612061356';
 
 const KANA = ['ア', 'イ', 'ウ'];
 
@@ -35,7 +35,14 @@ function pickFacts(r, worlds, candidates, lo, hi, maxFacts) {
       sols = next;
       if (sols.length <= hi || chosen.length >= maxFacts) break;
     }
-    if (sols.length >= lo && sols.length <= hi) return { facts: chosen, sols };
+    if (sols.length >= lo && sols.length <= hi) {
+      // ほかの条件だけで同じ結果になる「余分な条件」は取り除く（例：「3個以下」と「1個以下」）
+      for (let i = chosen.length - 1; i >= 0; i--) {
+        const rest = chosen.filter((_, j) => j !== i);
+        if (worlds.filter((w) => rest.every((f) => f.test(w))).length === sols.length) chosen.splice(i, 1);
+      }
+      return { facts: chosen, sols };
+    }
   }
   return null;
 }
@@ -62,8 +69,9 @@ const ORDER_THEMES = [
 
 export const inferenceOrder = {
   id: 'order', name: '推論（順序）', time: 120,
-  generate(r) {
-    const n = r.pick([4, 5, 5]);
+  generate(r, o = {}) {
+    const M = !!o.mental; // 暗算モード：数値を小さく・キリよく・手順を少なく
+    const n = M ? 4 : r.pick([4, 5, 5]);
     const P = ['P', 'Q', 'R', 'S', 'T'].slice(0, n);
     const th = r.pick(ORDER_THEMES);
     const worlds = permutations(n).map((perm) => { // perm[place] = person → pos[person] = place
@@ -87,12 +95,12 @@ export const inferenceOrder = {
       }
     }
     const factCands = preds.filter((p) => p.test(hidden) && p.kind !== 'at');
-    const got = pickFacts(r, worlds, factCands, 2, n === 4 ? 4 : 6, 4);
-    if (!got) return this.generate(r);
+    const got = pickFacts(r, worlds, factCands, 2, M ? 3 : n === 4 ? 4 : 6, M ? 3 : 4);
+    if (!got) return this.generate(r, o);
     const factTexts = new Set(got.facts.map((f) => f.text));
     const stmCands = preds.filter((p) => p.kind !== 'not');
     const st = pickStatements(r, got.sols, stmCands, factTexts);
-    if (!st || (!st.some((s) => s.sure) && r.chance(0.5))) return this.generate(r);
+    if (!st || (!st.some((s) => s.sure) && r.chance(0.5))) return this.generate(r, o);
     const ans = comboIndex(st[0].sure, st[1].sure, st[2].sure);
     const show = (w) => {
       const order = [];
@@ -161,17 +169,18 @@ const showCounts = (th, w) => th.names.map((n, i) => `${n}${w[i]}`).join('、');
 
 export const inferenceCount = {
   id: 'count', name: '推論（内訳）', time: 120,
-  generate(r) {
+  generate(r, o = {}) {
+    const M = !!o.mental; // 暗算モード：数値を小さく・キリよく・手順を少なく
     const th = r.pick(ITEM_THEMES);
-    const N = r.int(8, 12);
+    const N = M ? r.int(6, 8) : r.int(8, 12);
     const worlds = countWorlds(N);
     const hidden = r.pick(worlds);
     const preds = countPreds(th, N);
     const factCands = preds.filter((p) => p.test(hidden) && p.kind !== 'eq');
-    const got = pickFacts(r, worlds, factCands, 2, 5, 3);
-    if (!got) return this.generate(r);
+    const got = pickFacts(r, worlds, factCands, 2, M ? 3 : 5, 3);
+    if (!got) return this.generate(r, o);
     const st = pickStatements(r, got.sols, preds.filter((p) => p.kind !== 'par'), new Set(got.facts.map((f) => f.text)));
-    if (!st) return this.generate(r);
+    if (!st) return this.generate(r, o);
     return {
       stem: `<p>${th.intro(N)}さらに、次のことがわかっている。</p>
 <ul class="facts">${got.facts.map((f) => `<li>${f.text}。</li>`).join('')}</ul>
@@ -194,9 +203,10 @@ export const inferenceCount = {
 
 export const inferenceTruth = {
   id: 'truth', name: '推論（正誤）', time: 120,
-  generate(r) {
+  generate(r, o = {}) {
+    const M = !!o.mental; // 暗算モード：数値を小さく・キリよく・手順を少なく
     const th = r.pick(ITEM_THEMES);
-    const N = r.int(7, 10);
+    const N = M ? r.int(6, 7) : r.int(7, 10);
     const worlds = countWorlds(N);
     const preds = countPreds(th, N).filter((p) => p.kind !== 'par');
     const target = r.pick([0, 1, 2, 3, 4, 5, 6, 7]);

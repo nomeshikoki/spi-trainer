@@ -7,7 +7,7 @@
   <meta name="description" content="SPI非言語（テストセンター形式）の問題を無限に自動生成。推論・場合の数・確率・損益算など14分野、解説つき、苦手分野を優先して出題します。">
   <meta name="theme-color" content="#f5f6fa">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%233451c7'/><text x='16' y='22' font-size='15' font-family='sans-serif' font-weight='700' fill='white' text-anchor='middle'>SPI</text></svg>">
-  <link rel="stylesheet" href="css/style.css?v=202612061306">
+  <link rel="stylesheet" href="css/style.css?v=202612061356">
 </head>
 <body>
   <header class="top">
@@ -25,12 +25,13 @@
   <main id="home" class="screen">
     <section class="hero">
       <h1>SPI非言語を、<br class="sp">無限に解ける。</h1>
-      <p>14分野の問題を毎回ちがう数値・条件で自動生成します。電卓なし・メモ用紙ありの<b>テストセンター形式</b>。解説を見ながら解く<b>練習モード</b>と、本番形式の<b>模試モード</b>があります。</p>
+      <p>14分野の問題を毎回ちがう数値・条件で自動生成します。電卓なし・メモ用紙ありの<b>テストセンター形式</b>。解説を見ながら解く<b>練習モード</b>、ペンなしで解ける<b>暗算モード</b>、本番形式の<b>模試モード</b>があります。</p>
     </section>
 
     <nav class="mode-tabs" aria-label="モード">
-      <button type="button" class="mode-tab on" data-tab="practice">📝 練習モード</button>
-      <button type="button" class="mode-tab" data-tab="mock">⏱ 模試モード</button>
+      <button type="button" class="mode-tab on" data-tab="practice"><span class="ti">📝</span><span>練習モード</span></button>
+      <button type="button" class="mode-tab" data-tab="mental"><span class="ti">🧠</span><span>暗算モード</span></button>
+      <button type="button" class="mode-tab" data-tab="mock"><span class="ti">⏱</span><span>模試モード</span></button>
     </nav>
 
     <!-- 練習モード -->
@@ -38,7 +39,7 @@
       <p class="mode-lead">1問ずつ解いて、<b>回答するとすぐに正解と解説</b>が表示されます。好きなだけ続けられます。</p>
       <div class="practice-opts">
         <label class="switch">
-          <input type="checkbox" id="timerToggle" checked>
+          <input type="checkbox" id="timerToggle" class="timer-toggle" checked>
           <span class="switch-ui"></span>
           <span>制限時間あり（本番と同じく1問ごとに時間を計る）</span>
         </label>
@@ -53,6 +54,28 @@
         <span class="muted" id="totalSolved"></span>
       </div>
       <div id="catGrid" class="cat-grid"></div>
+    </section>
+
+    <!-- 暗算モード -->
+    <section class="mode-panel" id="mentalPanel" hidden>
+      <p class="mode-lead"><b>ペンもメモも使わず、頭の中だけで解ける問題</b>を出します。数値を小さくキリのよい値にし、計算の手順も少なくしています。通学中やすきま時間に。解説の最後には「暗算のコツ」が付きます。</p>
+      <div class="practice-opts">
+        <label class="switch">
+          <input type="checkbox" id="timerToggleM" class="timer-toggle" checked>
+          <span class="switch-ui"></span>
+          <span>制限時間あり（練習モードと共通の設定）</span>
+        </label>
+      </div>
+      <button type="button" class="mode-card primary wide mental" id="mentalWeakBtn">
+        <span class="mode-icon">🧠</span>
+        <b>おまかせで暗算（苦手優先）</b>
+        <span>全分野から暗算向けの問題を出題。暗算モードの成績をもとに、苦手な分野ほど多く出ます。</span>
+      </button>
+      <div class="section-head">
+        <h2>分野を選んで暗算</h2>
+        <span class="muted">暗算モードの成績は通常の練習とは別に記録します</span>
+      </div>
+      <div id="catGridMental" class="cat-grid"></div>
     </section>
 
     <!-- 模試モード -->
@@ -146,6 +169,8 @@
       <span class="muted">直近30問の正答率を重視して、苦手度を計算しています</span>
     </div>
     <div id="sBars" class="bars"></div>
+    <h2>暗算モードの成績</h2>
+    <div id="sBarsMental" class="bars"></div>
     <h2>模試の記録</h2>
     <ol id="sMocks" class="mocks"></ol>
     <div class="danger">
@@ -163,6 +188,7 @@
       <h2>使い方</h2>
       <ul>
         <li><b>練習モード</b>：回答するとすぐに正解と解説が表示されます。「おまかせ」では分野ごとの正答率と解答時間から「苦手度」を計算し、苦手な分野ほど多く出題します。分野を選んで集中的に解くこともできます。「制限時間あり」をオフにすると、時間を気にせずじっくり解けます（経過時間だけ表示）。</li>
+        <li><b>暗算モード</b>：ペンやメモがなくても頭の中だけで解けるよう、数値を小さくキリのよい値にし、手順の少ない問題を出します。メモ用紙は表示されません。解説の最後に「暗算のコツ」が付きます。成績は通常の練習とは別に記録します。</li>
         <li><b>模試モード</b>：20問を連続で解きます。本番と同じく前の問題には戻れず、解説は最後にまとめて表示されます。</li>
         <li><b>時間バー</b>：画面下のバーが1問あたりの目安時間です。残りが減るほど色が緑→黄→オレンジ→赤と変わります。時間切れになると、選んでいる選択肢があればそれで回答、なければ未回答として次へ進みます。</li>
         <li><b>メモ用紙</b>：本番では筆記用具が使えます。「✏️ メモ」で手書きのメモ欄を開けます（スマホは指で書けます）。</li>
@@ -177,6 +203,6 @@
     </article>
   </main>
 
-  <script type="module" src="js/app.js?v=202612061306"></script>
+  <script type="module" src="js/app.js?v=202612061356"></script>
 </body>
 </html>

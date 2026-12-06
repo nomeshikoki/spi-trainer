@@ -1,15 +1,17 @@
 // 成績の保存（ブラウザの localStorage）と、苦手優先の出題
-import { CATEGORIES } from './gen/index.js?v=202612061306';
+import { CATEGORIES } from './gen/index.js?v=202612061356';
 
 const KEY = 'spi-trainer-v1';
 
 function empty() {
-  return { v: 1, cats: {}, log: [], mocks: [] };
+  return { v: 1, cats: {}, mcats: {}, log: [], mocks: [] };
 }
 export function load() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY));
-    return d && d.v === 1 ? d : empty();
+    if (!d || d.v !== 1) return empty();
+    d.mcats ||= {}; // 暗算モードの成績（通常モードとは分けて記録）
+    return d;
   } catch {
     return empty();
   }
@@ -17,13 +19,13 @@ export function load() {
 function save(d) {
   try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { /* 保存できない環境では記録しない */ }
 }
-export function record(catId, ok, sec) {
+export function record(catId, ok, sec, mental = false) {
   const d = load();
-  const c = (d.cats[catId] ||= { n: 0, c: 0, t: 0 });
+  const c = ((mental ? d.mcats : d.cats)[catId] ||= { n: 0, c: 0, t: 0 });
   c.n++;
   if (ok) c.c++;
   c.t += sec;
-  d.log.push({ cat: catId, ok: ok ? 1 : 0, t: Math.round(sec), ts: Date.now() });
+  d.log.push({ cat: catId, ok: ok ? 1 : 0, t: Math.round(sec), ts: Date.now(), ...(mental ? { m: 1 } : {}) });
   if (d.log.length > 600) d.log.splice(0, d.log.length - 600);
   save(d);
 }
@@ -38,11 +40,11 @@ export function reset() {
 }
 
 /** 分野ごとの成績（直近の傾向を重視するため、最近30問の正答率も出す） */
-export function summary() {
+export function summary(mental = false) {
   const d = load();
   return CATEGORIES.map((cat) => {
-    const c = d.cats[cat.id] || { n: 0, c: 0, t: 0 };
-    const recent = d.log.filter((l) => l.cat === cat.id).slice(-30);
+    const c = (mental ? d.mcats : d.cats)[cat.id] || { n: 0, c: 0, t: 0 };
+    const recent = d.log.filter((l) => l.cat === cat.id && !!l.m === mental).slice(-30);
     const rAcc = recent.length ? recent.reduce((s, l) => s + l.ok, 0) / recent.length : null;
     return {
       cat,
@@ -55,8 +57,8 @@ export function summary() {
 }
 
 /** 苦手度の重み：正答率が低い・解くのが遅い・まだあまり解いていない分野ほど重い */
-export function weights() {
-  return summary().map((s) => {
+export function weights(mental = false) {
+  return summary(mental).map((s) => {
     const acc = s.n ? ((s.recentAcc ?? s.acc) * s.n + 1) / (s.n + 2) : 0.5;
     let w = 1 + 4 * (1 - acc);
     if (s.n < 3) w += 1.5;
@@ -66,8 +68,8 @@ export function weights() {
 }
 
 /** 重み付きで1分野を選ぶ（直前と同じ分野は避ける） */
-export function pickWeighted(rng, avoidId) {
-  const ws = weights().filter((x) => x.cat.id !== avoidId);
+export function pickWeighted(rng, avoidId, mental = false) {
+  const ws = weights(mental).filter((x) => x.cat.id !== avoidId);
   const total = ws.reduce((s, x) => s + x.w, 0);
   let t = rng() * total;
   for (const x of ws) {

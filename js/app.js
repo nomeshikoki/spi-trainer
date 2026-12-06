@@ -1,13 +1,14 @@
 // 画面の制御：ホーム・出題・模試の結果・成績
-import { CATEGORIES, byId, makeQuestion } from './gen/index.js?v=202612061306';
-import { R, mulberry32, LABELS } from './core.js?v=202612061306';
-import * as S from './stats.js?v=202612061306';
-import { MemoPad } from './memo.js?v=202612061306';
+import { CATEGORIES, byId, makeQuestion } from './gen/index.js?v=202612061356';
+import { R, mulberry32, LABELS } from './core.js?v=202612061356';
+import * as S from './stats.js?v=202612061356';
+import { MemoPad } from './memo.js?v=202612061356';
 
 const $ = (id) => document.getElementById(id);
 const rng = mulberry32((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0);
 const r = R(rng);
 const MODE_LABEL = { weak: '練習・おまかせ', cat: '練習・分野別', mock: '模試' };
+const modeLabel = (s) => (s.mental ? { weak: '暗算・おまかせ', cat: '暗算・分野別' }[s.mode] : MODE_LABEL[s.mode]);
 const TIMER_KEY = 'spi-trainer-timer';
 const TAB_KEY = 'spi-trainer-tab';
 const lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -39,8 +40,14 @@ function accClass(acc) {
   return 'bad';
 }
 function renderHome() {
-  const sum = S.summary();
-  const grid = $('catGrid');
+  renderGrid($('catGrid'), false);
+  renderGrid($('catGridMental'), true);
+  $('homeMocks').innerHTML = mockListHtml();
+  const total = S.summary(false).concat(S.summary(true)).reduce((a, s) => a + s.n, 0);
+  $('totalSolved').textContent = total ? `これまでに ${total.toLocaleString()} 問解きました` : '';
+}
+function renderGrid(grid, mental) {
+  const sum = S.summary(mental);
   grid.innerHTML = '';
   let group = '';
   for (const s of sum) {
@@ -56,18 +63,18 @@ function renderHome() {
       <span class="cat-acc">${acc == null ? '未挑戦' : Math.round(acc * 100) + '%'}</span>
       <span class="cat-bar"><i style="width:${acc == null ? 0 : Math.round(acc * 100)}%"></i></span>
       <small>${s.n ? `${s.n}問 解答済み` : '目安 ' + s.cat.time + '秒/問'}</small>`;
-    b.onclick = () => start('cat', s.cat.id);
+    b.onclick = () => start('cat', s.cat.id, mental);
     grid.append(b);
   }
-  $('homeMocks').innerHTML = mockListHtml();
-  const total = sum.reduce((a, s) => a + s.n, 0);
-  $('totalSolved').textContent = total ? `これまでに ${total.toLocaleString()} 問解きました` : '';
 }
 
 // ---------------- 出題 ----------------
-function start(mode, catId) {
+function start(mode, catId, mental = false) {
   const timed = mode === 'mock' || $('timerToggle').checked;
-  session = { mode, catId, timed, index: 0, items: [], plan: mode === 'mock' ? S.mockPlan(rng, 20) : null, started: performance.now() };
+  session = { mode, catId, timed, mental, index: 0, items: [], plan: mode === 'mock' ? S.mockPlan(rng, 20) : null, started: performance.now() };
+  // 暗算モードではメモ用紙を使わない
+  $('memoBtn').hidden = mental;
+  if (mental) $('memo').hidden = true;
   show('quiz');
   nextQuestion();
 }
@@ -77,12 +84,12 @@ function nextQuestion() {
   const s = session;
   if (s.mode === 'mock' && s.index >= s.plan.length) return finishMock();
   const last = s.items[s.items.length - 1]?.q.cat;
-  const cat = s.mode === 'mock' ? s.plan[s.index] : s.mode === 'cat' ? byId(s.catId) : S.pickWeighted(rng, last);
-  const q = makeQuestion(cat, r);
+  const cat = s.mode === 'mock' ? s.plan[s.index] : s.mode === 'cat' ? byId(s.catId) : S.pickWeighted(rng, last, s.mental);
+  const q = makeQuestion(cat, r, { mental: s.mental });
   cur = { q, chosen: -1, t0: performance.now(), answered: false, elapsed: 0 };
 
-  $('qMode').textContent = MODE_LABEL[s.mode];
-  $('qMode').dataset.mode = s.mode;
+  $('qMode').textContent = modeLabel(s);
+  $('qMode').dataset.mode = s.mental ? 'mental' : s.mode;
   $('qCat').textContent = s.mode === 'mock' ? '' : cat.name;
   const correct = s.items.filter((i) => i.ok).length;
   $('qProg').textContent = s.mode === 'mock' ? `${s.index + 1} / ${s.plan.length}` : `${s.items.length + 1}問目・正解 ${correct}`;
@@ -121,7 +128,7 @@ function submit(reason = 'answer') {
   const elapsed = session.timed ? Math.min(q.time, raw) : Math.min(q.time * 3, raw); // 時間無制限のときも極端な値で平均がゆがまないように
   const chosen = reason === 'skip' ? -1 : cur.chosen;
   const ok = chosen === q.answer;
-  S.record(q.cat, ok, elapsed);
+  S.record(q.cat, ok, elapsed, session.mental);
   session.items.push({ q, chosen, ok, time: elapsed, timeout: reason === 'timeout' });
 
   if (session.mode === 'mock') {
@@ -239,18 +246,22 @@ function mockListHtml() {
 
 // ---------------- 成績 ----------------
 function renderStats() {
-  const sum = S.summary();
-  const ws = Object.fromEntries(S.weights().map((w) => [w.cat.id, w.w]));
+  $('sBars').innerHTML = statBars(false);
+  $('sBarsMental').innerHTML = statBars(true);
+  $('sMocks').innerHTML = mockListHtml();
+  $('resetConfirm').hidden = true;
+  show('stats');
+}
+function statBars(mental) {
+  const sum = S.summary(mental);
+  const ws = Object.fromEntries(S.weights(mental).map((w) => [w.cat.id, w.w]));
   const maxW = Math.max(...Object.values(ws));
-  $('sBars').innerHTML = sum.map((s) => {
+  return sum.map((s) => {
     const acc = s.recentAcc ?? s.acc;
     const weak = s.n && ws[s.cat.id] >= maxW - 1e-9 ? '　<em class="weak">最優先で出題中</em>' : '';
     const sub = s.n ? `${s.n}問・平均 ${Math.round(s.avgTime)}秒（目安 ${s.cat.time}秒）${weak}` : '未挑戦';
     return barRow(s.cat.name, acc, sub);
   }).join('');
-  $('sMocks').innerHTML = mockListHtml();
-  $('resetConfirm').hidden = true;
-  show('stats');
 }
 
 // ---------------- イベント ----------------
@@ -258,6 +269,7 @@ $('homeBtn').onclick = goHome;
 $('resultHomeBtn').onclick = goHome;
 $('helpHomeBtn').onclick = goHome;
 $('weakBtn').onclick = () => start('weak');
+$('mentalWeakBtn').onclick = () => start('weak', null, true);
 $('mockBtn').onclick = () => start('mock');
 $('againBtn').onclick = () => start('mock');
 $('statsBtn').onclick = () => { stopTimer(); session = null; renderStats(); };
@@ -289,7 +301,7 @@ document.querySelectorAll('[data-pen]').forEach((b) => {
 window.addEventListener('keydown', (e) => {
   if (document.body.dataset.screen !== 'quiz' || e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key.toLowerCase();
-  if (k === 'm') return toggleMemo();
+  if (k === 'm') return session?.mental ? undefined : toggleMemo();
   if (!cur) return;
   if (!cur.answered) {
     let i = -1;
@@ -311,13 +323,21 @@ document.addEventListener('visibilitychange', () => {
 function setTab(tab) {
   document.querySelectorAll('.mode-tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
   $('practicePanel').hidden = tab !== 'practice';
+  $('mentalPanel').hidden = tab !== 'mental';
   $('mockPanel').hidden = tab !== 'mock';
   lsSet(TAB_KEY, tab);
 }
 document.querySelectorAll('.mode-tab').forEach((b) => (b.onclick = () => setTab(b.dataset.tab)));
-setTab(lsGet(TAB_KEY) === 'mock' ? 'mock' : 'practice');
-$('timerToggle').checked = lsGet(TIMER_KEY) !== 'off';
-$('timerToggle').onchange = () => lsSet(TIMER_KEY, $('timerToggle').checked ? 'on' : 'off');
+setTab(['mock', 'mental'].includes(lsGet(TAB_KEY)) ? lsGet(TAB_KEY) : 'practice');
+// 制限時間の設定（練習・暗算で共通。2つのスイッチを同期する）
+const toggles = [...document.querySelectorAll('.timer-toggle')];
+toggles.forEach((t) => {
+  t.checked = lsGet(TIMER_KEY) !== 'off';
+  t.onchange = () => {
+    toggles.forEach((x) => (x.checked = t.checked));
+    lsSet(TIMER_KEY, t.checked ? 'on' : 'off');
+  };
+});
 
 goHome();
 window.__spi = { CATEGORIES, S, get cur() { return cur; }, get session() { return session; } }; // テスト・デバッグ用

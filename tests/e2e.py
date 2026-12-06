@@ -38,7 +38,8 @@ async def main():
         # ---------- ホーム ----------
         check('ホームが表示される', await pg.is_visible('#home'))
         check('CSS が読み込まれている（タブが装飾されている）', await pg.evaluate("getComputedStyle(document.querySelector('.mode-tab')).fontSize") == '19.2px')
-        check('14分野のカードがある', await pg.locator('.cat-card').count() == 14)
+        check('14分野のカードがある（練習・暗算それぞれ）', await pg.locator('#catGrid .cat-card').count() == 14 and await pg.locator('#catGridMental .cat-card').count() == 14)
+        check('タブが3つある', await pg.locator('.mode-tab').count() == 3)
         check('練習モードのタブが初期表示', await pg.is_visible('#practicePanel') and not await pg.is_visible('#mockPanel'))
         await pg.click('.mode-tab[data-tab=mock]')
         check('模試モードのタブを押すと切り替わる', await pg.is_visible('#mockPanel') and not await pg.is_visible('#practicePanel'))
@@ -106,6 +107,40 @@ async def main():
         await pg.click('#homeBtn')
         check('解いた分野の正答率がホームに反映される', await pg.locator('.cat-card.good').count() >= 10)
 
+        # ---------- 暗算モード ----------
+        normal_good = await pg.locator('#catGrid .cat-card.good').count()
+        await pg.click('.mode-tab[data-tab=mental]')
+        check('暗算モードのタブで切り替わる', await pg.is_visible('#mentalPanel') and not await pg.is_visible('#practicePanel'))
+        check('暗算モードはまだ未挑戦（通常の成績と別）', await pg.locator('#catGridMental .cat-card.good').count() == 0)
+        await pg.click('#mentalWeakBtn')
+        check('おまかせ暗算が始まる', await pg.inner_text('#qMode') == '暗算・おまかせ')
+        check('暗算モードではメモボタンを出さない', not await pg.is_visible('#memoBtn'))
+        await pg.keyboard.press('m')
+        check('暗算モードではMキーでもメモが開かない', not await pg.is_visible('#memo'))
+        await answer(pg, True)
+        check('暗算モードの解説に「暗算のコツ」が付く', '暗算のコツ' in await pg.inner_text('#steps'))
+        bad = []
+        for i, name in enumerate(names):
+            await pg.click('#homeBtn')
+            await pg.click(f'#catGridMental .cat-card >> nth={i}')
+            ok = (await pg.inner_text('#qCat')) == name and (await pg.inner_text('#qMode')) == '暗算・分野別'
+            ans = await pg.evaluate('__spi.cur.q.answer')
+            ok = ok and await pg.evaluate('__spi.cur.q.mental') is True
+            await pg.keyboard.press(str(ans + 1)); await pg.keyboard.press('Enter')
+            ok = ok and (await pg.inner_text('#verdict')).startswith('正解')
+            if not ok: bad.append(name)
+        check('暗算モードで全14分野が出題・回答できる', not bad, ','.join(bad))
+        await pg.click('#homeBtn')
+        check('暗算の成績は暗算の分野カードに反映', await pg.locator('#catGridMental .cat-card.good').count() >= 10)
+        check('暗算で解いても通常の成績は変わらない', await pg.locator('#catGrid .cat-card.good').count() == normal_good)
+        await pg.click('#mentalPanel .switch')
+        check('暗算側の制限時間スイッチが練習側と同期する', not await pg.is_checked('#timerToggle'))
+        await pg.click('#mentalPanel .switch')
+        await pg.click('.mode-tab[data-tab=practice]')
+        await pg.click('.cat-card >> nth=0')
+        check('通常の練習に戻るとメモボタンが出る', await pg.is_visible('#memoBtn'))
+        await pg.click('#homeBtn')
+
         # A〜H キー
         await pg.click('.cat-card >> nth=0')
         await pg.keyboard.press('c')
@@ -164,6 +199,7 @@ async def main():
         # ---------- 成績・リセット ----------
         await pg.click('#statsBtn')
         check('成績画面が開く', await pg.is_visible('#stats') and await pg.locator('#sBars .bar-row').count() == 14)
+        check('成績画面に暗算モードの成績が別に出る', await pg.locator('#sBarsMental .bar-row').count() == 14 and '%' in await pg.inner_text('#sBarsMental'))
         check('成績画面に模試の記録', await pg.locator('#sMocks li').count() == 1)
         await pg.click('#resetBtn')
         check('リセットは確認が出る', await pg.is_visible('#resetConfirm'))
