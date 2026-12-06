@@ -7,7 +7,11 @@ import { MemoPad } from './memo.js';
 const $ = (id) => document.getElementById(id);
 const rng = mulberry32((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0);
 const r = R(rng);
-const MODE_LABEL = { weak: '苦手優先', cat: '分野別', mock: '模試' };
+const MODE_LABEL = { weak: '練習・おまかせ', cat: '練習・分野別', mock: '模試' };
+const TIMER_KEY = 'spi-trainer-timer';
+const TAB_KEY = 'spi-trainer-tab';
+const lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch { /* 保存できなくても動作は続ける */ } };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 let session = null;
@@ -55,13 +59,15 @@ function renderHome() {
     b.onclick = () => start('cat', s.cat.id);
     grid.append(b);
   }
+  $('homeMocks').innerHTML = mockListHtml();
   const total = sum.reduce((a, s) => a + s.n, 0);
   $('totalSolved').textContent = total ? `これまでに ${total.toLocaleString()} 問解きました` : '';
 }
 
 // ---------------- 出題 ----------------
 function start(mode, catId) {
-  session = { mode, catId, index: 0, items: [], plan: mode === 'mock' ? S.mockPlan(rng, 20) : null, started: performance.now() };
+  const timed = mode === 'mock' || $('timerToggle').checked;
+  session = { mode, catId, timed, index: 0, items: [], plan: mode === 'mock' ? S.mockPlan(rng, 20) : null, started: performance.now() };
   show('quiz');
   nextQuestion();
 }
@@ -111,7 +117,8 @@ function submit(reason = 'answer') {
   $('timeLabel').textContent = '回答済み';
   $('timeFill').dataset.stage = 'done';
   const q = cur.q;
-  const elapsed = Math.min(q.time, (performance.now() - cur.t0) / 1000);
+  const raw = (performance.now() - cur.t0) / 1000;
+  const elapsed = session.timed ? Math.min(q.time, raw) : Math.min(q.time * 3, raw); // 時間無制限のときも極端な値で平均がゆがまないように
   const chosen = reason === 'skip' ? -1 : cur.chosen;
   const ok = chosen === q.answer;
   S.record(q.cat, ok, elapsed);
@@ -149,6 +156,14 @@ function startTimer() {
     if (!cur || cur.answered) return;
     const t = (performance.now() - cur.t0) / 1000;
     const limit = cur.q.time;
+    if (!session.timed) {
+      // 時間無制限：目安時間に対する経過を表示するだけ（時間切れなし）
+      fill.style.width = Math.min(100, (t / limit) * 100).toFixed(2) + '%';
+      fill.dataset.stage = t > limit ? 'over' : 'free';
+      label.textContent = `経過 ${Math.floor(t)} 秒（目安 ${limit}秒）`;
+      raf = requestAnimationFrame(tick);
+      return;
+    }
     const left = Math.max(0, limit - t);
     const ratio = left / limit;
     fill.style.width = (ratio * 100).toFixed(2) + '%';
@@ -215,6 +230,13 @@ function barRow(name, acc, sub) {
   </div>`;
 }
 
+function mockListHtml() {
+  const mocks = S.load().mocks.slice().reverse();
+  return mocks.length
+    ? mocks.slice(0, 10).map((m) => `<li><span>${new Date(m.ts).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span><b>${m.score} / ${m.total}</b><span class="muted">正答率 ${Math.round((m.score / m.total) * 100)}%・${fmtTime(m.sec)}</span></li>`).join('')
+    : '<li class="muted">まだ模試を受けていません</li>';
+}
+
 // ---------------- 成績 ----------------
 function renderStats() {
   const sum = S.summary();
@@ -226,10 +248,7 @@ function renderStats() {
     const sub = s.n ? `${s.n}問・平均 ${Math.round(s.avgTime)}秒（目安 ${s.cat.time}秒）${weak}` : '未挑戦';
     return barRow(s.cat.name, acc, sub);
   }).join('');
-  const mocks = S.load().mocks.slice().reverse();
-  $('sMocks').innerHTML = mocks.length
-    ? mocks.map((m) => `<li><span>${new Date(m.ts).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span><b>${m.score} / ${m.total}</b><span class="muted">${fmtTime(m.sec)}</span></li>`).join('')
-    : '<li class="muted">まだ模試を受けていません</li>';
+  $('sMocks').innerHTML = mockListHtml();
   $('resetConfirm').hidden = true;
   show('stats');
 }
@@ -288,6 +307,17 @@ window.addEventListener('keydown', (e) => {
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && cur && !cur.answered) { stopTimer(); startTimer(); }
 });
+
+function setTab(tab) {
+  document.querySelectorAll('.mode-tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+  $('practicePanel').hidden = tab !== 'practice';
+  $('mockPanel').hidden = tab !== 'mock';
+  lsSet(TAB_KEY, tab);
+}
+document.querySelectorAll('.mode-tab').forEach((b) => (b.onclick = () => setTab(b.dataset.tab)));
+setTab(lsGet(TAB_KEY) === 'mock' ? 'mock' : 'practice');
+$('timerToggle').checked = lsGet(TIMER_KEY) !== 'off';
+$('timerToggle').onchange = () => lsSet(TIMER_KEY, $('timerToggle').checked ? 'on' : 'off');
 
 goHome();
 window.__spi = { CATEGORIES, S }; // デバッグ用

@@ -25,28 +25,46 @@
   <main id="home" class="screen">
     <section class="hero">
       <h1>SPI非言語を、<br class="sp">無限に解ける。</h1>
-      <p>14分野の問題を毎回ちがう数値・条件で自動生成します。電卓なし・メモ用紙ありの<b>テストセンター形式</b>で、1問ごとの制限時間つき。苦手な分野ほど多く出題されます。</p>
+      <p>14分野の問題を毎回ちがう数値・条件で自動生成します。電卓なし・メモ用紙ありの<b>テストセンター形式</b>。解説を見ながら解く<b>練習モード</b>と、本番形式の<b>模試モード</b>があります。</p>
     </section>
 
-    <section class="modes">
-      <button type="button" class="mode-card primary" id="weakBtn">
+    <nav class="mode-tabs" aria-label="モード">
+      <button type="button" class="mode-tab on" data-tab="practice">📝 練習モード</button>
+      <button type="button" class="mode-tab" data-tab="mock">⏱ 模試モード</button>
+    </nav>
+
+    <!-- 練習モード -->
+    <section class="mode-panel" id="practicePanel">
+      <p class="mode-lead">1問ずつ解いて、<b>回答するとすぐに正解と解説</b>が表示されます。好きなだけ続けられます。</p>
+      <div class="practice-opts">
+        <label class="switch">
+          <input type="checkbox" id="timerToggle" checked>
+          <span class="switch-ui"></span>
+          <span>制限時間あり（本番と同じく1問ごとに時間を計る）</span>
+        </label>
+      </div>
+      <button type="button" class="mode-card primary wide" id="weakBtn">
         <span class="mode-icon">🎯</span>
-        <b>苦手優先トレーニング</b>
-        <span>正答率の低い分野・時間がかかる分野を多めに出題。1問ごとに解説を確認できます。</span>
+        <b>おまかせで練習（苦手優先）</b>
+        <span>全分野から出題。正答率が低い分野・時間がかかる分野ほど多く出ます。</span>
       </button>
-      <button type="button" class="mode-card" id="mockBtn">
-        <span class="mode-icon">⏱</span>
-        <b>模試（20問）</b>
-        <span>本番と同じく解説なし・前の問題に戻れない形式。最後にまとめて採点します。</span>
-      </button>
-    </section>
-
-    <section class="cats-wrap">
       <div class="section-head">
         <h2>分野を選んで練習</h2>
         <span class="muted" id="totalSolved"></span>
       </div>
       <div id="catGrid" class="cat-grid"></div>
+    </section>
+
+    <!-- 模試モード -->
+    <section class="mode-panel" id="mockPanel" hidden>
+      <p class="mode-lead">本番と同じく<b>解説なし・前の問題に戻れない</b>形式で20問を連続して解きます。最後にまとめて採点し、分野別の成績と全問の解説を表示します。</p>
+      <button type="button" class="mode-card primary wide" id="mockBtn">
+        <span class="mode-icon">⏱</span>
+        <b>模試を始める（20問）</b>
+        <span>制限時間あり・苦手な分野を多めに含めて出題します。</span>
+      </button>
+      <h2>これまでの模試</h2>
+      <ol id="homeMocks" class="mocks"></ol>
     </section>
   </main>
 
@@ -144,8 +162,8 @@
     <article class="help">
       <h2>使い方</h2>
       <ul>
-        <li><b>苦手優先トレーニング</b>：分野ごとの正答率と解答時間から「苦手度」を計算し、苦手な分野ほど多く出題します。回答するとすぐに解説が表示されます。</li>
-        <li><b>模試</b>：20問を連続で解きます。本番と同じく前の問題には戻れず、解説は最後にまとめて表示されます。</li>
+        <li><b>練習モード</b>：回答するとすぐに正解と解説が表示されます。「おまかせ」では分野ごとの正答率と解答時間から「苦手度」を計算し、苦手な分野ほど多く出題します。分野を選んで集中的に解くこともできます。「制限時間あり」をオフにすると、時間を気にせずじっくり解けます（経過時間だけ表示）。</li>
+        <li><b>模試モード</b>：20問を連続で解きます。本番と同じく前の問題には戻れず、解説は最後にまとめて表示されます。</li>
         <li><b>時間バー</b>：画面下のバーが1問あたりの目安時間です。残りが減るほど色が緑→黄→オレンジ→赤と変わります。時間切れになると、選んでいる選択肢があればそれで回答、なければ未回答として次へ進みます。</li>
         <li><b>メモ用紙</b>：本番では筆記用具が使えます。「✏️ メモ」で手書きのメモ欄を開けます（スマホは指で書けます）。</li>
         <li><b>電卓は使わない</b>：テストセンターは電卓が使えないので、数値はすべて筆算で解ける範囲で出題しています。</li>
