@@ -32,6 +32,22 @@ python3 -m http.server 8000
 node tests/generators.test.mjs 3000
 ```
 
+画面の全機能テスト（Playwright。全ボタン・全14分野・練習／模試・時間切れ・メモ・キーボード・成績・スマホ表示の59項目）：
+
+```sh
+python3 -m http.server 8766 &
+python3 tests/e2e.py
+```
+
+## 公開するとき
+
+GitHub Pages はファイルを約10分キャッシュするため、更新直後に新しい HTML と古い CSS/JS が混ざることがあります。
+公開前に次を実行して、読み込みパスにバージョン番号を付け直してください。
+
+```sh
+node tools/bump-version.mjs
+```
+
 ## ファイル構成
 
 ```

@@ -1,8 +1,8 @@
 // 画面の制御：ホーム・出題・模試の結果・成績
-import { CATEGORIES, byId, makeQuestion } from './gen/index.js';
-import { R, mulberry32, LABELS } from './core.js';
-import * as S from './stats.js';
-import { MemoPad } from './memo.js';
+import { CATEGORIES, byId, makeQuestion } from './gen/index.js?v=202612061306';
+import { R, mulberry32, LABELS } from './core.js?v=202612061306';
+import * as S from './stats.js?v=202612061306';
+import { MemoPad } from './memo.js?v=202612061306';
 
 const $ = (id) => document.getElementById(id);
 const rng = mulberry32((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0);
@@ -320,4 +320,4 @@ $('timerToggle').checked = lsGet(TIMER_KEY) !== 'off';
 $('timerToggle').onchange = () => lsSet(TIMER_KEY, $('timerToggle').checked ? 'on' : 'off');
 
 goHome();
-window.__spi = { CATEGORIES, S }; // デバッグ用
+window.__spi = { CATEGORIES, S, get cur() { return cur; }, get session() { return session; } }; // テスト・デバッグ用

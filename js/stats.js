@@ -1,5 +1,5 @@
 // 成績の保存（ブラウザの localStorage）と、苦手優先の出題
-import { CATEGORIES } from './gen/index.js';
+import { CATEGORIES } from './gen/index.js?v=202612061306';
 
 const KEY = 'spi-trainer-v1';
 
